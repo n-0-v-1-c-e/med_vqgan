@@ -1,0 +1,82 @@
+model:
+  base_learning_rate: 4.5e-6
+  target: models.vqgan_pytorch.VQModel
+  params:
+    embed_dim: 256
+    n_embed: 1024
+    ddconfig:
+      double_z: false
+      z_channels: 256
+      resolution: 240
+      in_channels: 1
+      out_ch: 1
+      ch: 128
+      ch_mult: [1, 1, 2, 2, 4]
+      num_res_blocks: 2
+      attn_resolutions: [15]
+      dropout: 0.0
+
+    lossconfig:
+      target: models.losses.vqperceptual.VQLPIPSWithDiscriminator
+      params:
+        disc_conditional: false
+        disc_in_channels: 1
+        disc_start: 10000
+        disc_weight: 0.8
+        codebook_weight: 1.0
+        pixelloss_weight: 1.0
+        perceptual_weight: 1.0
+        disc_num_layers: 3
+        disc_ndf: 64
+        disc_factor: 1.0
+        disc_loss: hinge
+
+# Training configuration - Step-based training
+training:
+  base_learning_rate: 4.5e-06
+  max_steps: 120000              # Maximum number of training steps
+  val_every: 2000            # Validation every N steps (also saves metrics and checkpoints)
+  accumulate_grad_batches: 1
+  
+  # Loss configuration
+  loss_config:
+    target: "vqperceptual"
+    params:
+      disc_start: 1000          # When to start discriminator training
+      codebook_weight: 1.0       # Weight for codebook loss
+      pixelloss_weight: 1.0      # Weight for pixel reconstruction loss
+      disc_factor: 1.0           # Discriminator loss weight
+      disc_weight: 0.8           # Discriminator loss weight
+      perceptual_weight: 1.0     # Perceptual loss weight
+      disc_conditional: false
+      disc_in_channels: 1        # Single channel for discriminator
+      disc_num_layers: 3
+      disc_ndf: 64
+      disc_loss: hinge
+
+# Data configuration
+data:
+  target: "TBD"  # To be determined when dataloader is provided
+  params:
+    batch_size: 8
+    num_workers: 4
+    
+    # Image preprocessing
+    train:
+      target: "TBD"
+      params:
+        size: 240
+        
+    validation:
+      target: "TBD" 
+      params:
+        size: 240
+
+
+# Calculated values (computed from max_steps and data)
+# These are calculated automatically based on:
+# - max_steps: 100000
+# - batch_size: 8
+# - estimated dataset size: varies
+# - steps_per_epoch = dataset_size / batch_size
+# - max_epochs = max_steps / steps_per_epoch (calculated at runtime) 
